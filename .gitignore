@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.nbi
+*.nbc
+reports/*.docx
+reports/*.html
