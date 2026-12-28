@@ -2,6 +2,7 @@ name: build figures and report
 
 # plots: перестроить графики, диагностику и отчёт из results/ (быстро, несколько минут)
 # all:   полный пересчёт серий, динамической VLP и точек (долго, десятки минут)
+# Если results/ ещё пустая (первый запуск), всегда делается полный пересчёт.
 on:
   workflow_dispatch:
     inputs:
@@ -11,11 +12,15 @@ on:
         options: [plots, all]
         default: plots
   push:
-    branches: [main]
-    paths: ['dynwell/**', 'scripts/**', 'docs/FIGURES_template.md', 'requirements.txt']
+    branches: [main, dynwell-import]
+    paths: ['dynwell/**', 'scripts/**', 'docs/FIGURES_template.md', 'requirements.txt', '.github/workflows/build.yml']
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
