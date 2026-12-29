@@ -1,0 +1,48 @@
+name: build figures and report
+
+# plots: перестроить графики, диагностику и отчёт из results/ (быстро, несколько минут)
+# all:   полный пересчёт серий, динамической VLP и точек (долго, десятки минут)
+# Если results/ ещё пустая (первый запуск), всегда делается полный пересчёт.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'plots или all'
+        type: choice
+        options: [plots, all]
+        default: plots
+  push:
+    branches: [main, dynwell-import]
+    paths: ['dynwell/**', 'scripts/**', 'docs/FIGURES_template.md', 'requirements.txt', '.github/workflows/build.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: run pipeline
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "all" ] || [ ! -f results/family_gor.json ]; then
+            python scripts/make_all.py --all --jobs 4
+          else
+            python scripts/make_all.py --plots-only --diag --report --jobs 4
+          fi
+      - name: commit figures and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add figures results docs reports
+          git diff --cached --quiet || (git commit -m "CI: пересборка графиков и отчёта [skip ci]" && git push)
